@@ -22,7 +22,7 @@ function safeNext(v: FormDataEntryValue | null): string {
   const s = typeof v === 'string' ? v : '';
   return s.startsWith('/') && !s.startsWith('//') && !s.includes('\\') ? s : '/dashboard';
 }
-const first = (r: z.SafeParseError<unknown>) => r.error.issues[0]?.message ?? 'err.generic';
+const first = (r: { error: { issues: { message: string }[] } }) => r.error.issues[0]?.message ?? 'err.generic';
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '');
 
 function mapAuthError(err: { status?: number; code?: string; message?: string }, hadJoinCode = false): string {
@@ -114,52 +114,4 @@ export async function signInAction(_: FormState, fd: FormData): Promise<FormStat
   if (!parsed.success) return { error: first(parsed) };
 
   const supabase = createClient();
-  if ((await rateLimit(supabase, `login:${clientId()}:${parsed.data.email}`, 10, 900)) < 0) return { error: 'err.rate' };
-
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) {
-    if (error.code === 'email_not_confirmed') {
-      await supabase.auth.resend({ type: 'signup', email: parsed.data.email });
-      redirect(`/verify?email=${encodeURIComponent(parsed.data.email)}`);
-    }
-    return { error: mapAuthError(error) };
-  }
-  redirect(safeNext(fd.get('next')));
-}
-
-export async function forgotPasswordAction(_: FormState, fd: FormData): Promise<FormState> {
-  if (!isConfigured()) return { error: 'err.config' };
-  const parsed = z.object({ email }).safeParse({ email: str(fd, 'email') });
-  if (!parsed.success) return { error: first(parsed) };
-
-  const supabase = createClient();
-  if ((await rateLimit(supabase, `forgot:${clientId()}:${parsed.data.email}`, 4, 900)) < 0) return { error: 'err.rate' };
-
-  await supabase.auth.resetPasswordForEmail(parsed.data.email); // never reveal whether the account exists
-  redirect(`/reset-password?email=${encodeURIComponent(parsed.data.email)}`);
-}
-
-export async function resetPasswordAction(_: FormState, fd: FormData): Promise<FormState> {
-  if (!isConfigured()) return { error: 'err.config' };
-  const parsed = z.object({ email, token: otp, password }).safeParse({
-    email: str(fd, 'email'),
-    token: str(fd, 'token'),
-    password: str(fd, 'password'),
-  });
-  if (!parsed.success) return { error: first(parsed) };
-
-  const supabase = createClient();
-  if ((await rateLimit(supabase, `reset:${clientId()}:${parsed.data.email}`, 8, 900)) < 0) return { error: 'err.rate' };
-
-  const { error } = await supabase.auth.verifyOtp({ email: parsed.data.email, token: parsed.data.token, type: 'recovery' });
-  if (error) return { error: 'err.code_invalid' };
-  const { error: upErr } = await supabase.auth.updateUser({ password: parsed.data.password });
-  if (upErr) return { error: upErr.code === 'same_password' || upErr.code === 'weak_password' ? 'err.password' : 'err.generic' };
-  redirect('/dashboard');
-}
-
-export async function signOutAction() {
-  const supabase = createClient();
-  await supabase.auth.signOut();
-  redirect('/login');
-}
+  if ((await rateLimit(supabase, `login:${clientId()}:${parsed.data.email}`, 10, 900))
