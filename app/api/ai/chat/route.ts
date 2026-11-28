@@ -9,6 +9,7 @@ import { GUEST_CHAT_LIMIT } from '@/lib/constants';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 30;
 
 const schema = z.object({
   messages: z
@@ -71,7 +72,8 @@ export async function POST(req: Request) {
       { maxTokens: 600, temperature: 0.4 },
     );
     return NextResponse.json({ reply, remaining });
-  } catch {
+  } catch (e) {
+    console.error('[chat] groq failed:', e instanceof Error ? e.message : e);
     return NextResponse.json({ error: 'upstream' }, { status: 502 });
   }
 }
