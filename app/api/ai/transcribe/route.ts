@@ -8,6 +8,7 @@ import { GUEST_CHAT_LIMIT } from '@/lib/constants';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 30;
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -39,7 +40,8 @@ export async function POST(req: Request) {
     const text = await groqTranscribe(file, isLocale(loc) ? loc : 'en');
     if (!text) return NextResponse.json({ error: 'empty' }, { status: 422 });
     return NextResponse.json({ text: text.slice(0, 1500) });
-  } catch {
+  } catch (e) {
+    console.error('[transcribe] groq failed:', e instanceof Error ? e.message : e);
     return NextResponse.json({ error: 'upstream' }, { status: 502 });
   }
 }
