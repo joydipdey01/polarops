@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Download, Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { RESOURCES, TONES, type Field, type Row } from '@/lib/resources';
+import { RESOURCES, type Field, type Row } from '@/lib/resources';
 import { useI18n } from '@/lib/i18n/client';
 import { Badge, Modal, PageHeader } from './ui';
 
@@ -47,12 +47,13 @@ export function ResourcePage({ resource }: { resource: string }) {
       const f = refFields.find((x) => x.ref!.table === tb)!;
       return supabase.from(tb).select(`id, ${f.ref!.label}`).limit(1000).then((r) => ({ tb, label: f.ref!.label, data: r.data }));
     });
-    const [{ data, error }, ...refRes] = await Promise.all([main, ...refReqs]);
-    if (!error) setRows(data ?? []);
+    const [mainRes, refRes] = await Promise.all([main, Promise.all(refReqs)]);
+    const { data, error } = mainRes;
+    if (!error) setRows((data as Row[]) ?? []);
     else setErr(t('err.generic') + detail(error.message));
     const out: Record<string, Record<string, string>> = {};
     refRes.forEach((r) => {
-      out[r.tb] = Object.fromEntries((r.data ?? []).map((x: any) => [x.id, x[r.label]]));
+      out[r.tb] = Object.fromEntries(((r.data as any[]) ?? []).map((x) => [x.id, x[r.label]]));
     });
     setRefs(out);
     setLoading(false);
@@ -131,7 +132,7 @@ export function ResourcePage({ resource }: { resource: string }) {
     const body = filtered
       .map((r) => cfg.fields.map((f) => esc(f.type === 'ref' ? refLabel(f, r[f.name]) : r[f.name])).join(','))
       .join('\n');
-    const blob = new Blob(['﻿' + head + '\n' + body], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob(['\ufeff' + head + '\n' + body], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `${cfg.key}-${new Date().toISOString().slice(0, 10)}.csv`;
