@@ -66,3 +66,4 @@ The first user to sign up creates an organisation and becomes admin. They share 
 - The error text now shows a short technical reason in brackets, e.g. `(permission denied…)`; send that to support if it persists.
 - Day mode is the default; users switch to night mode with the moon icon or in Settings.
 - After changing env vars on Vercel, redeploy.
+- 
