@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { LegalLayout } from '@/components/LegalLayout';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 
@@ -9,7 +10,7 @@ export default function TermsPage() {
     <LegalLayout title="Terms & Conditions">
       <p>
         These Terms govern your use of PolarOps (the “Service”), owned and operated by Joydip Dey (“we”, “us”). By creating an
-        account or using the Service you agree to these Terms and our <a href="/privacy">Privacy Policy</a>.
+        account or using the Service you agree to these Terms and our <Link href="/privacy">Privacy Policy</Link>.
       </p>
 
       <h2>1. Eligibility and accounts</h2>
