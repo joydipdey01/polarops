@@ -96,22 +96,4 @@ export async function resendAction(_: FormState, fd: FormData): Promise<FormStat
   const kind = str(fd, 'kind') === 'recovery' ? 'recovery' : 'signup';
 
   const supabase = createClient();
-  if ((await rateLimit(supabase, `resend:${clientId()}:${parsed.data.email}`, 4, 900)) < 0) return { error: 'err.rate' };
-
-  const { error } =
-    kind === 'signup'
-      ? await supabase.auth.resend({ type: 'signup', email: parsed.data.email })
-      : await supabase.auth.resetPasswordForEmail(parsed.data.email);
-  if (error) return { error: mapAuthError(error) };
-  return { message: 'auth.resent' };
-}
-
-export async function signInAction(_: FormState, fd: FormData): Promise<FormState> {
-  if (!isConfigured()) return { error: 'err.config' };
-  const parsed = z
-    .object({ email, password: z.string().min(1, 'err.password').max(72, 'err.password') })
-    .safeParse({ email: str(fd, 'email'), password: str(fd, 'password') });
-  if (!parsed.success) return { error: first(parsed) };
-
-  const supabase = createClient();
-  if ((await rateLimit(supabase, `login:${clientId()}:${parsed.data.email}`, 10, 900))
+  if ((await rateLimit(supabase, `resend:${clientId()}:${parsed.data.email}`, 4, 900))
