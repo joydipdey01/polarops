@@ -33,9 +33,9 @@ export function ChatWidget({ isAuthed }: { isAuthed: boolean }) {
     try {
       const raw = sessionStorage.getItem(STORE);
       if (raw) setMsgs(JSON.parse(raw));
-      // old versions saved a "blocked" flag in the browser; remove it, the server decides the limit
-      sessionStorage.removeItem(STORE + '_blocked');
+      if (!isAuthed && sessionStorage.getItem(STORE + '_blocked')) setBlocked(true);
     } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // once the user is logged in, lift the guest limit completely
@@ -84,6 +84,7 @@ export function ChatWidget({ isAuthed }: { isAuthed: boolean }) {
         const j = await res.json().catch(() => ({}));
         if (res.status === 429 && j.error === 'guest_limit' && !isAuthed) {
           setBlocked(true);
+          try { sessionStorage.setItem(STORE + '_blocked', '1'); } catch {}
           setLeft(0);
         } else if (res.status === 429) setErr(t('err.rate'));
         else if (!res.ok) setErr(t('chat.error'));
