@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { LegalLayout } from '@/components/LegalLayout';
 import { SUPPORT_EMAIL } from '@/lib/constants';
 
@@ -25,7 +26,7 @@ export default function PrivacyPage() {
         <li><strong>Operational data you enter:</strong> expeditions, cargo, inventory, personnel records (which may include names, roles, phone numbers, emergency contacts and medical-clearance dates), movements, incidents and generated reports. You are responsible for having a lawful basis and any required consent for personal data about other people that you enter.</li>
         <li><strong>AI assistant data:</strong> text you type, and short voice recordings you choose to send, plus the page you were on so the assistant can give relevant help.</li>
         <li><strong>Technical data:</strong> a one-way hash of your IP address used only for abuse prevention; standard server logs maintained by our hosting providers.</li>
-        <li><strong>Cookies and local storage:</strong> essential only — see our <a href="/cookies">Cookie Policy</a>.</li>
+        <li><strong>Cookies and local storage:</strong> essential only — see our <Link href="/cookies">Cookie Policy</Link>.</li>
       </ul>
 
       <h2>3. How we use data</h2>
