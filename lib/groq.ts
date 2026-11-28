@@ -8,7 +8,7 @@ export async function groqChat(messages: ChatMsg[], opts: { maxTokens?: number; 
   const key = process.env.GROQ_API_KEY?.trim();
   if (!key) throw new Error('GROQ_API_KEY missing');
 
-  const model = (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile').trim();
+  const model = (process.env.GROQ_MODEL || 'openai/gpt-oss-120b').trim();
   const isReasoning = model.includes('gpt-oss');
 
   const ctrl = new AbortController();
