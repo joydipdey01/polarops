@@ -33,9 +33,20 @@ export function ChatWidget({ isAuthed }: { isAuthed: boolean }) {
     try {
       const raw = sessionStorage.getItem(STORE);
       if (raw) setMsgs(JSON.parse(raw));
-      if (sessionStorage.getItem(STORE + '_blocked')) setBlocked(true);
+      if (!isAuthed && sessionStorage.getItem(STORE + '_blocked')) setBlocked(true);
     } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // once the user is logged in, lift the guest limit completely
+  useEffect(() => {
+    if (isAuthed) {
+      setBlocked(false);
+      setLeft(null);
+      setErr('');
+      try { sessionStorage.removeItem(STORE + '_blocked'); } catch {}
+    }
+  }, [isAuthed]);
   useEffect(() => {
     try {
       sessionStorage.setItem(STORE, JSON.stringify(msgs.slice(-30)));
@@ -71,7 +82,7 @@ export function ChatWidget({ isAuthed }: { isAuthed: boolean }) {
           body: JSON.stringify({ messages: next.slice(-10).map(({ role, content }) => ({ role, content })), locale, path }),
         });
         const j = await res.json().catch(() => ({}));
-        if (res.status === 429 && j.error === 'guest_limit') {
+        if (res.status === 429 && j.error === 'guest_limit' && !isAuthed) {
           setBlocked(true);
           try { sessionStorage.setItem(STORE + '_blocked', '1'); } catch {}
           setLeft(0);
@@ -87,7 +98,7 @@ export function ChatWidget({ isAuthed }: { isAuthed: boolean }) {
       }
       setBusy(false);
     },
-    [busy, msgs, locale, path, speak, speakText, t],
+    [busy, msgs, locale, path, speak, speakText, t, isAuthed],
   );
 
   useEffect(() => {
@@ -117,7 +128,7 @@ export function ChatWidget({ isAuthed }: { isAuthed: boolean }) {
           const res = await fetch('/api/ai/transcribe', { method: 'POST', body: fd });
           const j = await res.json().catch(() => ({}));
           setPhase('idle');
-          if (res.status === 429 && j.error === 'guest_limit') setBlocked(true);
+          if (res.status === 429 && j.error === 'guest_limit' && !isAuthed) setBlocked(true);
           else if (res.status === 429) setErr(t('err.rate'));
           else if (!res.ok || !j.text) setErr(t('chat.stt_fail'));
           else await sendRef.current(j.text, true);
@@ -143,6 +154,7 @@ export function ChatWidget({ isAuthed }: { isAuthed: boolean }) {
     try { sessionStorage.removeItem(STORE); } catch {}
   }
 
+  const isBlocked = blocked && !isAuthed;
   const suggestions = [t('chat.s1'), t('chat.s2'), t('chat.s3')];
 
   return (
@@ -197,7 +209,7 @@ export function ChatWidget({ isAuthed }: { isAuthed: boolean }) {
                 <p className="text-[12.5px] font-semibold leading-4">{t('chat.guest.title')}</p>
                 <p className="truncate text-[11.5px] text-muted">{left !== null && left > 0 ? t('chat.left', { n: left }) : t('chat.guest.sub')}</p>
               </div>
-              <Link href="/signup" className="btn-primary !px-3 !py-1.5 text-[12.5px]">{t('nav.signup')}</Link>
+              <Link href="/signup" onClick={() => setOpen(false)} className="btn-primary !px-3 !py-1.5 text-[12.5px]">{t('nav.signup')}</Link>
             </div>
           )}
 
@@ -206,7 +218,7 @@ export function ChatWidget({ isAuthed }: { isAuthed: boolean }) {
             {msgs.length === 0 && (
               <div className="flex flex-wrap gap-2 pt-1">
                 {suggestions.map((s) => (
-                  <button key={s} onClick={() => send(s)} disabled={blocked || busy} className="rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] text-ink/80 transition hover:border-accent hover:text-accent disabled:opacity-50">
+                  <button key={s} onClick={() => send(s)} disabled={isBlocked || busy} className="rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] text-ink/80 transition hover:border-accent hover:text-accent disabled:opacity-50">
                     {s}
                   </button>
                 ))}
@@ -232,11 +244,11 @@ export function ChatWidget({ isAuthed }: { isAuthed: boolean }) {
                 </span>
               </div>
             )}
-            {blocked && (
+            {isBlocked && (
               <div className="rounded-2xl border border-accent/30 bg-accent-soft p-4 text-center">
                 <p className="text-[13.5px] font-medium">{t('chat.limit')}</p>
-                <Link href="/signup" className="btn-primary mt-3 w-full">{t('nav.signup')}</Link>
-                <Link href="/login" className="mt-2 block text-[13px] text-accent hover:underline">{t('nav.login')}</Link>
+                <Link href="/signup" onClick={() => setOpen(false)} className="btn-primary mt-3 w-full">{t('nav.signup')}</Link>
+                <Link href="/login" onClick={() => setOpen(false)} className="mt-2 block text-[13px] text-accent hover:underline">{t('nav.login')}</Link>
               </div>
             )}
             {err && <p role="alert" className="text-center text-[12.5px] text-danger">{err}</p>}
@@ -258,7 +270,7 @@ export function ChatWidget({ isAuthed }: { isAuthed: boolean }) {
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input); } }}
                 rows={1}
                 maxLength={2000}
-                disabled={blocked}
+                disabled={isBlocked}
                 placeholder={t('chat.placeholder')}
                 aria-label={t('chat.placeholder')}
                 className="input max-h-28 min-h-[44px] flex-1 resize-none py-[11px]"
@@ -268,10 +280,10 @@ export function ChatWidget({ isAuthed }: { isAuthed: boolean }) {
               <button type="button" onClick={stopRec} className="btn h-11 w-11 shrink-0 bg-danger !p-0 text-white" aria-label={t('chat.stop')} title={t('chat.stop')}><Square size={16} fill="currentColor" /></button>
             ) : (
               <>
-                <button type="button" onClick={startRec} disabled={blocked || busy || phase !== 'idle'} className="btn-secondary h-11 w-11 shrink-0 !p-0" aria-label={t('chat.mic')} title={t('chat.mic')}>
+                <button type="button" onClick={startRec} disabled={isBlocked || busy || phase !== 'idle'} className="btn-secondary h-11 w-11 shrink-0 !p-0" aria-label={t('chat.mic')} title={t('chat.mic')}>
                   {phase === 'transcribing' ? <Loader2 size={17} className="animate-spin" /> : <Mic size={17} />}
                 </button>
-                <button type="submit" disabled={blocked || busy || !input.trim()} className="btn-primary h-11 w-11 shrink-0 !p-0" aria-label={t('chat.send')} title={t('chat.send')}><Send size={17} /></button>
+                <button type="submit" disabled={isBlocked || busy || !input.trim()} className="btn-primary h-11 w-11 shrink-0 !p-0" aria-label={t('chat.send')} title={t('chat.send')}><Send size={17} /></button>
               </>
             )}
           </form>
